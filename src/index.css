@@ -1997,6 +1997,25 @@ body {
   transform: scale(0.92);
 }
 
+/* ── Highlight movable pieces after dice roll ── */
+.token-group.movable-piece,
+.token-group.auto-select {
+  filter: drop-shadow(0 0 10px rgba(255,255,255,0.9)) drop-shadow(0 0 20px rgba(255,215,0,0.7));
+  outline: 2px solid #fbbf24;
+  outline-offset: 2px;
+  animation: pulse-movable 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse-movable {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.08); opacity: 0.85; }
+}
+
+/* Subtle ring on selected piece */
+.token-group.selected {
+  filter: drop-shadow(0 0 12px rgba(255,255,255,1));
+}
+
 .ludo-win-modal {
   position: fixed;
   inset: 0;
