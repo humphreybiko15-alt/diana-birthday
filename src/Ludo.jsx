@@ -195,12 +195,13 @@ const isHomeStretch = (x, y) => {
 }
 
 /* ── Render a 3D-style glossy token ── */
-function renderToken(color, selected) {
+function renderToken(color, selected, movable = false) {
   const innerGlow = selected ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.5)'
   return (
     <g>
       <ellipse cx="0.5" cy="0.58" rx="0.26" ry="0.14" fill="#000" opacity="0.4" />
       <circle cx="0.5" cy="0.5" r="0.26" fill={color} stroke={innerGlow} strokeWidth="0.07" />
+      {movable && <circle cx="0.5" cy="0.5" r="0.36" fill="none" stroke="#fff" strokeWidth="0.08" strokeDasharray="0.08 0.14" />}
       <ellipse cx="0.34" cy="0.34" rx="0.11" ry="0.08" fill="#fff" opacity="0.6" />
       <ellipse cx="0.34" cy="0.34" rx="0.05" ry="0.04" fill="#fff" opacity="0.95" />
       <circle cx="0.5" cy="0.5" r="0.2" fill="none" stroke="rgba(0,0,0,0.15)" strokeWidth="0.05" />
@@ -242,6 +243,7 @@ export default function Ludo({ onClose }) {
   const [animating, setAnimating] = useState(false)
   const [diceFace, setDiceFace] = useState(1)
   const rollTimerRef = useRef(null)
+  const [movablePiece, setMovablePiece] = useState(null) // { playerIdx, pieceIdx } when auto-selected
 
   const movable = useMemo(() => {
     const result = []
@@ -315,14 +317,22 @@ export default function Ludo({ onClose }) {
           const result = game.finishRoll()
           if (result.skipped) {
             setSelectedPiece(null)
+            setMovablePiece(null)
           } else if (result.extraTurn && roll === 6) {
             if (!mute) playSound('roll6')
+          }
+          // Auto-select when only one piece can move
+          const onlyOne = movable.length === 1
+          if (onlyOne && !result.skipped && !state.gameOver) {
+            const { playerIdx, pieceIdx } = movable[0]
+            setSelectedPiece({ playerIdx, pieceIdx })
+            setMovablePiece({ playerIdx, pieceIdx })
           }
         }, 400)
       }
     }, 60)
     rollTimerRef.current = interval
-  }, [state.gameOver, state.isRolling, diceRolled, mute, game])
+  }, [state.gameOver, state.isRolling, diceRolled, movable.length, mute, game])
 
   const handlePieceClick = useCallback((playerIdx, pieceIdx) => {
     if (state.gameOver || state.isRolling || !diceRolled || animating) return
@@ -464,7 +474,7 @@ export default function Ludo({ onClose }) {
               <button
                 className={`btn-primary ludo-roll-btn ${rollTimerRef.current ? 'rolling' : ''}`}
                 onClick={rollDice}
-                disabled={state.gameOver || state.isRolling || diceRolled || animating || movable.length === 0}
+                disabled={state.gameOver || state.isRolling || diceRolled || animating}
                 aria-label="Roll dice"
               >
                 {state.isRolling ? 'Rolling...' : 'Roll Dice'}
@@ -510,7 +520,6 @@ export default function Ludo({ onClose }) {
 
                   // Home yards - solid colored frame, no grid lines inside
                   if (homeYard !== -1) {
-                    const active = homeYard === state.currentPlayer && homeYard < state.numPlayers
                     return (
                       <rect key={`bg-${x}-${y}`} x={x} y={y} width={1} height={1}
                         fill={PLAYER_COLORS[homeYard]}
@@ -616,10 +625,10 @@ export default function Ludo({ onClose }) {
                   const pos = state.pieces[p][i]
                   if (pos !== -1) return null
                   return (
-                    <g key={`home-${p}-${i}`} transform={`translate(${slot.x + 0.5},${slot.y + 0.5})`} className="token-group" style={{ cursor: 'pointer' }}
+                    <g key={`home-${p}-${i}`} transform={`translate(${slot.x + 0.5},${slot.y + 0.5})`} className={`token-group ${movable.some(m => m.playerIdx === p && m.pieceIdx === i) ? 'movable-piece' : ''} ${movablePiece?.playerIdx === p && movablePiece?.pieceIdx === i ? 'auto-select' : ''}`} style={{ cursor: 'pointer' }}
                       onClick={(e) => { e.stopPropagation(); handlePieceClick(p, i) }}
                     >
-                      {renderToken(PLAYER_COLORS[p], selectedPiece?.playerIdx === p && selectedPiece?.pieceIdx === i)}
+                      {renderToken(PLAYER_COLORS[p], selectedPiece?.playerIdx === p && selectedPiece?.pieceIdx === i, movable.some(m => m.playerIdx === p && m.pieceIdx === i))}
                     </g>
                   )
                 })
@@ -637,10 +646,10 @@ export default function Ludo({ onClose }) {
                   const off = stackOffset(cellPieces, idx)
                   const isSelected = selectedPiece?.playerIdx === p && selectedPiece?.pieceIdx === i
                   return (
-                    <g key={`track-${p}-${i}`} transform={`translate(${g.x + 0.5 + off.x},${g.y + 0.5 + off.y})`} className="token-group" style={{ cursor: 'pointer' }}
+                    <g key={`track-${p}-${i}`} transform={`translate(${g.x + 0.5 + off.x},${g.y + 0.5 + off.y})`} className={`token-group ${movable.some(m => m.playerIdx === p && m.pieceIdx === i) ? 'movable-piece' : ''}`} style={{ cursor: 'pointer' }}
                       onClick={(e) => { e.stopPropagation(); handlePieceClick(p, i) }}
                     >
-                      {renderToken(PLAYER_COLORS[p], isSelected)}
+                      {renderToken(PLAYER_COLORS[p], isSelected, movable.some(m => m.playerIdx === p && m.pieceIdx === i))}
                     </g>
                   )
                 })
