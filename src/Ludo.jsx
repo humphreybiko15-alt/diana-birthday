@@ -303,15 +303,18 @@ export default function Ludo({ onClose }) {
     setSelectedPiece(null)
     setAnimating(false)
 
+    // Lock in the real die result first (like a physical die landing), then animate toward it.
+    const roll = game.rollDice()
+    if (!mute) playSound('dice')
+
     let frames = 0
     const interval = setInterval(() => {
       setDiceFace(Math.floor(Math.random() * 6) + 1)
       frames++
-      if (frames >= 10) {
+      if (frames >= 12) {
         clearInterval(interval)
-        const roll = game.rollDice()
         setDiceFace(roll)
-        if (!mute) playSound('dice')
+        rollTimerRef.current = null
         setTimeout(() => {
           setDiceRolled(false)
           const result = game.finishRoll()
@@ -332,7 +335,7 @@ export default function Ludo({ onClose }) {
       }
     }, 60)
     rollTimerRef.current = interval
-  }, [state.gameOver, state.isRolling, diceRolled, movable.length, mute, game])
+  }, [state.gameOver, state.isRolling, diceRolled, movable, mute, game])
 
   const handlePieceClick = useCallback((playerIdx, pieceIdx) => {
     if (state.gameOver || state.isRolling || !diceRolled || animating) return
@@ -479,8 +482,12 @@ export default function Ludo({ onClose }) {
               >
                 {state.isRolling ? 'Rolling...' : 'Roll Dice'}
               </button>
-              <div className="ludo-die">
-                <div className="die-face">{renderPips(diceFace)}</div>
+              <div className={`ludo-die cube ${state.isRolling ? 'rolling' : ''}`}>
+                <div className="die-cube">
+                  <div className="die-face front">{renderPips(diceFace)}</div>
+                  <div className="die-face right">{renderPips(diceFace)}</div>
+                  <div className="die-face top">{renderPips(diceFace)}</div>
+                </div>
               </div>
               {diceRolled && state.diceValue === 6 && !state.gameOver && !animating && (
                 <span className="ludo-extra">Extra turn!</span>

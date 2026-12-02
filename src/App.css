@@ -670,6 +670,68 @@
 }
 
 .ludo-die {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  perspective: 120px;
+  display: grid;
+  place-items: center;
+}
+
+.ludo-die.cube .die-cube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(-12deg) rotateY(18deg);
+  transition: transform 0.12s ease;
+}
+
+.ludo-die.cube .die-face {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #ffffff 0%, #f2f2f2 100%);
+  border: 3px solid #8a6d3b;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  backface-visibility: hidden;
+  box-shadow: inset 2px 2px 4px rgba(255,255,255,0.6), inset -2px -2px 4px rgba(0,0,0,0.15);
+}
+
+/* Front face */
+.ludo-die.cube .die-face.front { transform: rotateX(0deg) rotateY(0deg) translateZ(46px); }
+
+/* Roll spin animation for the 3D cube */
+.ludo-die.cube.rolling .die-cube {
+  animation: die-tumble 0.08s infinite;
+}
+
+@keyframes die-tumble {
+  0%   { transform: rotateX(-12deg) rotateY(18deg); }
+  25%  { transform: rotateX(14deg) rotateY(102deg); }
+  50%  { transform: rotateX(28deg) rotateY(198deg); }
+  75%  { transform: rotateX(-8deg) rotateY(288deg); }
+  100% { transform: rotateX(-12deg) rotateY(18deg); }
+}
+/* Right face */
+.ludo-die.cube .die-face.right { transform: rotateY(90deg) translateZ(46px); border-color: #6b522e; }
+/* Top face */
+.ludo-die.cube .die-face.top { transform: rotateX(90deg) translateZ(46px); background: linear-gradient(135deg, #eaeaea 0%, #d9d9d9 100%); border-color: #5c4624; }
+
+.die-pip {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #2b2b2b;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 2px 4px rgba(0,0,0,0.35);
+}
+
+/* Fallback: plain square die when not using 3D cube */
+.ludo-die:not(.cube) {
   width: 72px;
   height: 72px;
   border-radius: 16px;
@@ -680,8 +742,7 @@
   place-items: center;
   overflow: hidden;
 }
-
-.die-face {
+.ludo-die:not(.cube) .die-face {
   width: 100%;
   height: 100%;
   display: grid;
@@ -689,8 +750,7 @@
   position: relative;
   transform: scale(0.9);
 }
-
-.die-pip {
+.ludo-die:not(.cube) .die-pip {
   position: absolute;
   width: 22px;
   height: 22px;
