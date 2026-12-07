@@ -11,10 +11,10 @@
    • Broadcasts full state after every change
    ══════════════════════════════════════════════════════════════════ */
 
-import { createServer } from 'node:http'
+import { createServer as createHttpServer } from 'node:http'
 import { createReadStream, stat } from 'node:fs/promises'
-import { join as pathJoin, extname, resolve, normalize } from 'node:path'
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
+import { join as pathJoin, extname, resolve, normalize, sep } from 'node:path'
+import { createHash, randomUUID } from 'node:crypto'
 import { LudoLogic } from '../src/ludoLogic.js'
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
@@ -366,7 +366,7 @@ async function serveFile(res, filePath) {
   return true
 }
 
-function handleHttp(req, res) {
+async function handleHttp(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`)
   const pathname = url.pathname
 
@@ -404,7 +404,7 @@ function handleHttp(req, res) {
 }
 
 function createServer() {
-  const server = createServer(handleHttp)
+  const server = createHttpServer(handleHttp)
   // capture _requestKey on upgrade to avoid parsing twice
   server.on('upgrade', (req, socket, head) => {
     if ((req.headers['upgrade'] || '').toLowerCase() !== 'websocket') { socket.end(); return }
